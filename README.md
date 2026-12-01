@@ -104,7 +104,7 @@ x -> y
 </td>
 <td>
 
-![](testdata/basic.png)
+![](docs/images/basic.png)
 
 </td>
 </tr>
@@ -130,7 +130,7 @@ a -> b: To err is human, to moo bovine {
 </td>
 <td>
 
-![](testdata/connections.png)
+![](docs/images/connections.png)
 
 </td>
 </tr>
