@@ -10,7 +10,7 @@ Goldmark D2 is a [Goldmark](https://github.com/yuin/goldmark) extension providin
 go get github.com/FurqanSoftware/goldmark-d2
 ```
 
-Requires Go 1.27 or later, inherited from D2 v0.9.
+Requires Go 1.27.4 or later, inherited from D2 v0.10.
 
 ## Usage
 
@@ -27,6 +27,7 @@ goldmark.New(
 		Layout:  nil, // per-diagram, Dagre unless the block says otherwise
 		ThemeID: &d2themescatalog.CoolClassics.ID,
 		Sketch:  false,
+		FS:      nil, // imports disabled
 	}),
 ).Convert(src, dst)
 ```
@@ -36,6 +37,29 @@ Every field is optional:
 - `Layout` forces a layout engine on every diagram, and accepts any `d2graph.LayoutGraph`, including a configured one such as `d2elklayout.Layout` bound to its `ConfigurableOpts`. When omitted, each block is laid out by the engine it names itself (see below), which is Dagre unless stated otherwise.
 - `ThemeID` selects a theme; see the `d2themescatalog` package for the catalog. Defaults to `CoolClassics`.
 - `Sketch` renders diagrams in a hand-drawn style. Defaults to `false`.
+- `FS` is the `fs.FS` that D2 imports (`...@component`, `x: @component`) are resolved against. Defaults to `nil`, which disables imports, so a block that imports another file falls back to its source.
+
+### Imports
+
+To let diagrams import other D2 files, give the extender a filesystem holding only those files, such as an `embed.FS`, or D2's `localfile.Rooted` for a directory on disk:
+
+``` go
+import "github.com/d2lang/d2/lib/localfile"
+
+policy, err := localfile.Rooted("diagrams")
+if err != nil {
+	// ...
+}
+defer policy.Close()
+
+goldmark.New(
+	goldmark.WithExtensions(&d2.Extender{
+		FS: policy.FilesWithExtension(".d2"),
+	}),
+)
+```
+
+Imports are resolved relative to the root of `FS`. Don't hand untrusted Markdown a filesystem that holds anything you wouldn't publish.
 
 ### Layout engine
 
@@ -113,6 +137,8 @@ a -> b: To err is human, to moo bovine {
 </table>
 
 ## Upgrading
+
+As of D2 v0.10, D2 disables imports unless it is given a filesystem. If your diagrams import other D2 files, set `FS` on the extender.
 
 As of D2 v0.8, D2 moved from `oss.terrastruct.com/d2` to `github.com/d2lang/d2`. If you set `Layout` or `ThemeID`, update your own imports to match.
 

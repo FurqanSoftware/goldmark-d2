@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/yuin/goldmark"
@@ -63,6 +64,44 @@ func TestExtenderTestExtender(t *testing.T) {
 			wantN, gotN := normalize(want), normalize(got.Bytes())
 			if diff := cmp.Diff(wantN, gotN); diff != "" {
 				t.Fatalf("%s:\n\nwant:\n%s\n\ngot:\n%s\n\ndiff:\n%s\n", entry.Name(), wantN, gotN, diff)
+			}
+		})
+	}
+}
+
+func TestExtenderImport(t *testing.T) {
+	src := []byte("```d2\n...@component\n```\n")
+	files := fstest.MapFS{
+		"component.d2": {Data: []byte("backend: ImportedService\n")},
+	}
+
+	for _, tc := range []struct {
+		name     string
+		fs       fstest.MapFS
+		rendered bool
+	}{
+		{"NoFS", nil, false},
+		{"FS", files, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			extender := &Extender{}
+			if tc.fs != nil {
+				extender.FS = tc.fs
+			}
+
+			got := bytes.Buffer{}
+			err := goldmark.New(goldmark.WithExtensions(extender)).Convert(src, &got)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			isSVG := bytes.Contains(got.Bytes(), []byte("<svg"))
+			hasLabel := bytes.Contains(got.Bytes(), []byte(">ImportedService</text>"))
+			if isSVG != tc.rendered || hasLabel != tc.rendered {
+				t.Fatalf("want rendered=%v, got:\n%s", tc.rendered, got.Bytes())
+			}
+			if !tc.rendered && !bytes.Contains(got.Bytes(), []byte("<pre><code>...@component\n</code></pre>")) {
+				t.Fatalf("want escaped source, got:\n%s", got.Bytes())
 			}
 		})
 	}

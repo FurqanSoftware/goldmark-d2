@@ -3,6 +3,7 @@ package d2
 import (
 	"bytes"
 	"context"
+	"io/fs"
 	"log/slog"
 
 	"github.com/d2lang/d2/d2graph"
@@ -27,6 +28,8 @@ type HTMLRenderer struct {
 	Layout  d2graph.LayoutGraph
 	ThemeID *int64
 	Sketch  bool
+	// FS resolves the files that diagrams import. Nil disables imports.
+	FS fs.FS
 }
 
 func (r *HTMLRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
@@ -59,6 +62,7 @@ func (r *HTMLRenderer) Render(w util.BufWriter, src []byte, node ast.Node, enter
 
 	compileOpts := &d2lib.CompileOptions{
 		Ruler: ruler,
+		FS:    r.FS,
 		LayoutResolver: func(engine string) (d2graph.LayoutGraph, error) {
 			if r.Layout != nil {
 				return r.Layout, nil
